@@ -31,7 +31,7 @@ It seems the LMP91000, the analog front end and the heart of the system, is not 
 jlcpcb.com for ordering boards, including pick and place assembly, sourcing parts
 
 https://easyeda.com/editor for cad design, layout and order to jlcpcb
- 
+
 Sourcing global parts for JLCPCB can be done, see:
 https://support.jlcpcb.com/article/192-how-to-use-jlcpcb-global-sourcing-parts-service
 
@@ -179,3 +179,10 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 ## Acknowledgments
 
  * Many others have contributed to the source code that is used in this work. See references in the code for the packages used, as well as references in the published paper for additional acknowledgements.
+
+
+
+
+
+这是一次git工具尝试
+
