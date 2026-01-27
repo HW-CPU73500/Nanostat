@@ -140,17 +140,17 @@ function onMessage(evt) {
     var m_json_obj = JSON.parse(evt.data);
     // console.log(m_json_obj);
     if ('is_sweeping' in m_json_obj) {// changin in is sweeping status, update indicator on browswer page...
-        // do something
-        if (m_json_obj.is_sweeping == true) { // mode is sweeping
-            // do something
-            document.getElementById('sweep_mode_id').innerHTML = "<span style=\"color:red\">SWEEPING</span>";
-            console.log("need to update indicator to true...");
+        // 使用新的架构更新扫描状态
+        if (window.nanoStatApp) {
+            window.nanoStatApp.setState({ isScanning: m_json_obj.is_sweeping });
+        } else {
+            // 降级到旧的实现
+            const currentMode = window.currentScanMode || 'Unknown';
+            const status = m_json_obj.is_sweeping ? 'SWEEPING' : 'IDLE';
+            const color = m_json_obj.is_sweeping ? 'red' : 'green';
+            document.getElementById('sweep_mode_id').innerHTML = `<span style="color:${color}">${currentMode}: ${status}</span>`;
         }
-        if (m_json_obj.is_sweeping == false) { // mode is sweeping
-            // do something
-            document.getElementById('sweep_mode_id').innerHTML = "<span style=\"color:green\">IDLE</span>";
-            console.log("need to update indicator to false...");
-        }
+        console.log("Scan status updated:", m_json_obj.is_sweeping);
     };
 
     if ('dacVout' in m_json_obj) {// update dacVout and percentage indicators on browswer page...

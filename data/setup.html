@@ -50,6 +50,9 @@
             <a class="nav-link" href="panel.html">Panel</a>
           </li>
           <li>
+            <a class="nav-link" href="analysis.html">Analysis</a>
+          </li>
+          <li>
             <a class="nav-link" href="download.html">Download</a>
           </li>
 
@@ -699,4 +702,37 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta3/dist/js/bootstrap.bundle.min.js"
     integrity="sha384-JEW9xMcG8R+pH31jmWH6WWP0WintQrMb4s7ZOdauHnUtxwoG2vI5DkLtS3qm9Ekf"
     crossorigin="anonymous"></script>
+
+  <!-- 断电记忆功能：自动保存和恢复表单参数 -->
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      // 唯一标识前缀，防止和其他页面冲突
+      const PREFIX = 'nanostat_setup_';
+      
+      // 1. 恢复数据
+      document.querySelectorAll('input, select').forEach(el => {
+        if (!el.name) return; // 跳过没名字的
+        
+        const savedValue = localStorage.getItem(PREFIX + el.name);
+        if (savedValue !== null) {
+          if (el.type === 'radio') {
+            el.checked = (el.value === savedValue);
+          } else {
+            el.value = savedValue;
+          }
+        }
+        
+        // 2. 绑定保存事件
+        el.addEventListener('change', function() {
+          localStorage.setItem(PREFIX + this.name, this.value);
+        });
+        // 对输入框增加 input 事件以实时保存
+        if (el.type === 'number' || el.type === 'text') {
+          el.addEventListener('input', function() {
+            localStorage.setItem(PREFIX + this.name, this.value);
+          });
+        }
+      });
+    });
+  </script>
 </body>

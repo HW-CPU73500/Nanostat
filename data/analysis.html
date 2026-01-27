@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NanoStat - 数据分析</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Plotly -->
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.gstatic.com">
+    <link href="https://fonts.googleapis.com/css2?family=Leckerli+One&display=swap" rel="stylesheet">
+
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="nanostatstyle.css">
+    <link rel="stylesheet" href="analysis-style.css">
+
+    <!-- Analysis Scripts -->
+    <script type="text/javascript" src="dataAnalysis.js"></script>
+    <script type="text/javascript" src="dataManager.js"></script>
+    <script type="text/javascript" src="advancedVisualization.js"></script>
+</head>
+
+<body>
+
+    <script>
+        // 诊断脚本 - 检查关键模块是否已加载
+        console.log('页面加载开始...');
+        console.log('window.dataManager:', typeof window.dataManager !== 'undefined' ? '✓已加载' : '✗未加载');
+        console.log('window.analyzer:', typeof window.analyzer !== 'undefined' ? '✓已加载' : '✗未加载');
+        console.log('window.visualizer:', typeof window.visualizer !== 'undefined' ? '✓已加载' : '✗未加载');
+    </script>
+
+    <!-- Navigation bar -->
+    <nav class="navbar navbar-expand-md navbar-dark bg-primary">
+        <div class="container">
+            <a href="#" class="navbar-brand" style="font-family: 'Leckerli One', cursive;">NanoStat</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#toggleMobileMenu"
+                aria-controls="toggleMobileMenu" aria-expanded="false" aria-table="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="toggleMobileMenu">
+                <ul class="navbar-nav ms-auto text-center">
+                    <li>
+                        <a class="nav-link" href="index.html">扫描</a>
+                    </li>
+                    <li>
+                        <a class="nav-link" href="setup.html">设置</a>
+                    </li>
+                    <li>
+                        <a class="nav-link" href="panel.html">控制面板</a>
+                    </li>
+                    <li>
+                        <a class="nav-link active" href="analysis.html">分析</a>
+                    </li>
+                    <li>
+                        <a class="nav-link" href="download.html">下载</a>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a href="#" class="nav-link dropdown-toggle" id="navbarDropdown" role="button"
+                            data-bs-toggle="dropdown" aria-expanded="false">系统</a>
+                        <ul class="dropdown-menu" aria-labelledby="navbarDropdown">
+                            <li><a href="files.html" class="dropdown-item">文件</a></li>
+                            <li><a href="wifi.html" class="dropdown-item">WiFi</a></li>
+                            <li><a href="firmware.html" class="dropdown-item">固件</a></li>
+                            <li><a href="reboot.html" class="dropdown-item">重启</a></li>
+                        </ul>
+                    </li>
+                    <li>
+                        <a class="nav-link" href="help.html">帮助</a>
+                    </li>
+                    <li>
+                        <a class="nav-link" href="about.html">关于</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <h1 class="text-center mb-4">📊 数据分析工具</h1>
+
+        <!-- 选项卡 -->
+        <ul class="nav nav-tabs" id="analysisTab" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="viz-tab" data-bs-toggle="tab" data-bs-target="#viz"
+                    type="button" role="tab" aria-controls="viz" aria-selected="true">
+                    📈 可视化
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="analysis-tab" data-bs-toggle="tab" data-bs-target="#analysis"
+                    type="button" role="tab" aria-controls="analysis" aria-selected="false">
+                    🔬 分析
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="history-tab" data-bs-toggle="tab" data-bs-target="#history"
+                    type="button" role="tab" aria-controls="history" aria-selected="false">
+                    📚 历史记录
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="export-tab" data-bs-toggle="tab" data-bs-target="#export"
+                    type="button" role="tab" aria-controls="export" aria-selected="false">
+                    💾 导出
+                </button>
+            </li>
+        </ul>
+
+        <!-- 选项卡内容 -->
+        <div class="tab-content" id="analysisTabContent">
+
+            <!-- 可视化选项卡 -->
+            <div class="tab-pane fade show active" id="viz" role="tabpanel" aria-labelledby="viz-tab">
+                <div class="mt-4">
+                    <!-- 已选择的实验信息 -->
+                    <div id="selectedExperimentInfo"></div>
+                    
+                    <!-- 图表控制按钮 -->
+                    <div class="card mt-3">
+                        <div class="card-header">可用的可视化</div>
+                        <div class="card-body">
+                            <button class="btn btn-primary btn-sm me-2 mb-2" id="plotIVBtn">
+                                📈 I-V 曲线
+                            </button>
+                            <button class="btn btn-primary btn-sm me-2 mb-2" id="plotTimeBtn">
+                                📊 电流随时间变化
+                            </button>
+                            <button class="btn btn-primary btn-sm me-2 mb-2" id="plotSmoothBtn">
+                                🔄 数据平滑对比
+                            </button>
+                            <button class="btn btn-primary btn-sm me-2 mb-2" id="plotFitBtn">
+                                📐 多项式拟合
+                            </button>
+                            <button class="btn btn-primary btn-sm mb-2" id="plotPeaksBtn">
+                                🔍 峰值检测
+                            </button>
+                            <button class="btn btn-success btn-sm mb-2" id="plotSmartBtn">
+                                🤖 智能分析
+                            </button>
+                            <hr class="my-3">
+                            <h6 class="mb-2">高级分析工具</h6>
+                            <button class="btn btn-outline-dark btn-sm me-2 mb-2" id="plotBaselineBtn">
+                                📉 基线扣除
+                            </button>
+                            <button class="btn btn-outline-dark btn-sm me-2 mb-2" id="plotDerivativeBtn">
+                                📊 导数分析
+                            </button>
+                            <button class="btn btn-outline-dark btn-sm me-2 mb-2" id="plotTafelBtn">
+                                📈 Tafel 图
+                            </button>
+                            <button class="btn btn-outline-dark btn-sm mb-2" id="plotComparisonBtn">
+                                🔄 多实验对比
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Plotly 容器 -->
+                    <div id="plotContainer" class="card mt-3">
+                        <div class="card-body">
+                            <div id="plotly-IV" style="height: 500px; display: none;"></div>
+                            <div id="plotly-IvsTime" style="height: 500px; display: none;"></div>
+                            <div id="plotly-smooth" style="height: 500px; display: none;"></div>
+                            <div id="plotly-fit" style="height: 500px; display: none;"></div>
+                            <div id="plotly-peaks" style="height: 500px; display: none;"></div>
+                            <div id="plotly-smart" style="height: 500px; display: none;"></div>
+                            <div id="plotly-baseline" style="height: 500px; display: none;"></div>
+                            <div id="plotly-derivative" style="height: 500px; display: none;"></div>
+                            <div id="plotly-tafel" style="height: 500px; display: none;"></div>
+                            <div id="plotly-comparison" style="height: 500px; display: none;"></div>
+                            <p class="text-muted text-center" id="plotPlaceholder">选择一个实验后，点击上面的按钮查看图表</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 分析选项卡 -->
+            <div class="tab-pane fade" id="analysis" role="tabpanel" aria-labelledby="analysis-tab">
+                <div class="mt-4">
+                    <!-- 分析按钮 -->
+                    <div class="card mb-3">
+                        <div class="card-header">数据分析</div>
+                        <div class="card-body">
+                            <button class="btn btn-success btn-lg" id="analyzeBtn">
+                                🔬 分析数据
+                            </button>
+                            <small class="d-block mt-2 text-muted">选择实验后点击此按钮进行深度分析</small>
+                        </div>
+                    </div>
+                    
+                    <!-- 电化学参数 -->
+                    <div class="card mb-3">
+                        <div class="card-header">电化学参数</div>
+                        <div class="card-body" id="echemParamsDisplay">
+                            <p class="text-muted">选择一个实验并点击"分析数据"按钮</p>
+                        </div>
+                    </div>
+                    
+                    <!-- 峰值信息 -->
+                    <div class="card mb-3">
+                        <div class="card-header">检测到的峰值</div>
+                        <div class="card-body" id="peaksDisplay">
+                            <p class="text-muted">未检测到峰值</p>
+                        </div>
+                    </div>
+                    
+                    <!-- 拟合结果 -->
+                    <div class="card">
+                        <div class="card-header">拟合结果</div>
+                        <div class="card-body" id="fitDisplay">
+                            <p class="text-muted">未执行拟合</p>
+                        </div>
+                    </div>
+                    
+                    <!-- 智能分析结果 -->
+                    <div class="card mt-3">
+                        <div class="card-header">🤖 智能分析结果</div>
+                        <div class="card-body" id="smartAnalysisDisplay">
+                            <p class="text-muted">请先执行分析以查看智能分析结果</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 历史记录选项卡 -->
+            <div class="tab-pane fade" id="history" role="tabpanel" aria-labelledby="history-tab">
+                <div class="mt-4">
+                    <div class="row mb-3">
+                        <div class="col-md-8">
+                            <h5>保存的实验</h5>
+                            <div id="experimentsListContainer">
+                                <p class="text-muted">加载中...</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card">
+                                <div class="card-header">存储统计</div>
+                                <div class="card-body" id="storageStats">
+                                    <p class="text-muted">计算中...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 导出选项卡 -->
+            <div class="tab-pane fade" id="export" role="tabpanel" aria-labelledby="export-tab">
+                <div class="mt-4">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-header">导出数据</div>
+                                <div class="card-body">
+                                    <p class="mb-3">选择一个实验后，使用下面的按钮导出数据</p>
+                                    <button class="btn btn-outline-primary btn-sm mb-2 w-100" id="exportCSVBtn">
+                                        📄 导出为 CSV
+                                    </button>
+                                    <button class="btn btn-outline-info btn-sm mb-2 w-100" id="exportJSONBtn">
+                                        📋 导出为 JSON
+                                    </button>
+                                    <button class="btn btn-outline-warning btn-sm w-100" id="exportHTMLBtn">
+                                        📑 生成 HTML 报告
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-header">数据管理</div>
+                                <div class="card-body">
+                                    <p class="mb-3">管理已保存的实验数据</p>
+                                    <button class="btn btn-outline-danger btn-sm mb-2 w-100" id="deleteCurrentBtn">
+                                        🗑️ 删除当前实验
+                                    </button>
+                                    <button class="btn btn-outline-danger btn-sm w-100" id="clearStorageBtn">
+                                        🧹 清空所有数据
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- 状态消息 -->
+    <div class="alert alert-info mt-4" role="alert" id="statusMessage">
+        ✓ 分析工具已就绪
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Analysis Logic -->
+    <script src="analysis-logic.js"></script>
+
+</body>
+
+</html>

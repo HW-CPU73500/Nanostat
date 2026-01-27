@@ -45,7 +45,14 @@ function init() {
     //     }
     // });
 
-    // Connect to WebSocket server
+    // ✅ 修复：检查是否已有WebSocket管理器，避免双重连接
+    if (window.webSocketManager && window.webSocketManager.isConnected) {
+        console.log('WebSocket already connected via WebSocketManager, skipping legacy connection');
+        // 不创建新连接，但保留全局数组供兼容性使用
+        return;
+    }
+    
+    // 降级：如果没有新管理器，使用旧方式
     wsConnect(m_url_JS);
 }
 
@@ -124,33 +131,33 @@ function onMessage(evt) {
             console.log(" m_num_points=evt.data.byteLength/4=");
             console.log(m_num_points);
             amps_array.splice(0, amps_array.length); // empty old amps array
-            for (i = 0; i < m_num_points; i++) {
+            for (let i = 0; i < m_num_points; i++) {
                 // console.log(i, view.getFloat32(i * 4, true));
                 amps_array.push(view.getFloat32(i * 4, true)); // Add element to array
             }
             amps_array_has_been_received = true;
             return;
         }
-        if ((amps_array_has_been_received == true) & (volts_array_has_been_received == false)) {// this is the volts array
+        if ((amps_array_has_been_received === true) && (volts_array_has_been_received === false)) {// this is the volts array
             console.log("this is the volts array");
             m_num_points = evt.data.byteLength / 2;
             console.log(" m_num_points=evt.data.byteLength/2=");
             console.log(m_num_points);
             volts_array.splice(0, volts_array.length); // empty old amps array
-            for (i = 0; i < m_num_points; i++) {
+            for (let i = 0; i < m_num_points; i++) {
                 // console.log(i, view.getInt16(i * 2, true));
                 volts_array.push(view.getInt16(i * 2, true)); // Add element to array
             }
             volts_array_has_been_received = true;
             return;
         }
-        if ((amps_array_has_been_received == true) & (volts_array_has_been_received == true)) {// this is the time array
+        if ((amps_array_has_been_received === true) && (volts_array_has_been_received === true)) {// this is the time array
             console.log("this is the time array");
             m_num_points = evt.data.byteLength / 4;
             console.log(" m_num_points=evt.data.byteLength/4=");
             console.log(m_num_points);
             time_array.splice(0, time_array.length); // empty old amps array
-            for (i = 0; i < m_num_points; i++) {
+            for (let i = 0; i < m_num_points; i++) {
                 // console.log(i, view.getInt32(i * 4, true));
                 time_array.push(view.getInt32(i * 4, true)); // Add element to array
             }
@@ -180,22 +187,22 @@ function onMessage(evt) {
         //    console.log(m_json_obj);
         if ('expect_binary_data' in m_json_obj) {// changin in is sweeping status, update indicator on browswer page...
             // do something
-            if (m_json_obj.expect_binary_data == true) { // expect binary data
+            if (m_json_obj.expect_binary_data === true) { // expect binary data
                 // set expect data, set amps volts others to invalid, erase them
                 new_binary_data_is_incoming = true; // if true, reset counters, will recieve 3 binary messages with arrays for current voltage time
                 amps_array_has_been_received = false;
                 volts_array_has_been_received = false;
                 time_array_has_been_received = false;
-                // erase arrays (not sure how in Javascript just yet.... xyz)
-                // amps_array; // these have to be global and filled one by one, assume browswer has infinite processing power and memory
-                // current_array; // these have to be global and filled one by one, assume browswer has infinite processing power and memory
-                // time_array; // these have to be global and filled one by one, assume browswer has infinite processing power and memory
-                console.log("(m_json_obj.expect_binary_data == true recieved...");
+                // ✅ 修复：清空数组，重置状态
+                amps_array.length = 0;
+                volts_array.length = 0;
+                time_array.length = 0;
+                console.log("expect_binary_data === true received, resetting state and clearing arrays...");
             }
-            if (m_json_obj.expect_binary_data == false) { // mode is sweeping
+            if (m_json_obj.expect_binary_data === false) { // mode is sweeping
                 // do something
                 // actually do nothing, just log to console
-                console.log("m_json_obj.expect_binary_data == false recieved...");
+                console.log("m_json_obj.expect_binary_data === false received...");
             }
         };
 
@@ -363,6 +370,50 @@ function plotGlobalArrays() {// plot global arrays that have been filled by the 
     // console.log(volts_array);
     // console.log(amps_array);
     // console.log(time_array);
+    
+    // ✅ 修复：使用事件触发，而不是阻塞式 prompt
+    // 触发数据完成事件，让 scanController 处理保存（使用更好的模态框）
+    if (typeof window.dataManager !== 'undefined' && typeof window.scanController !== 'undefined') {
+        // 触发数据完成事件，让 scanController 处理保存
+        const event = new CustomEvent('scanDataComplete', {
+            detail: {
+                voltage: volts_array,
+                current: amps_array,
+                time: time_array,
+                scanMode: window.currentScanMode || 'Unknown'
+            }
+        });
+        document.dispatchEvent(event);
+    } else if (typeof window.dataManager !== 'undefined') {
+        // 降级：如果没有 scanController，使用旧方式（但避免 prompt）
+        try {
+            const scanMode = window.currentScanMode || 'Unknown';
+            const defaultName = `${scanMode}_Scan_${new Date().toLocaleString()}`;
+            const experiment = window.dataManager.createExperiment(defaultName, scanMode);
+            
+            // 使用数组方式添加数据（更高效）
+            window.dataManager.addData(volts_array, amps_array, time_array);
+            
+            console.log('Scan data saved to localStorage. Experiment ID:', experiment.id, 'Mode:', scanMode);
+            
+            // 显示成功消息
+            if (window.nanoStatApp) {
+                window.nanoStatApp.showNotification('Scan data saved to history', 'success');
+            } else {
+                const msg = document.createElement('div');
+                msg.className = 'alert alert-success alert-dismissible fade show';
+                msg.style.position = 'fixed';
+                msg.style.top = '20px';
+                msg.style.right = '20px';
+                msg.style.zIndex = '9999';
+                msg.innerHTML = '<strong>Success!</strong> Scan data saved to history. <button type="button" class="btn-close" data-bs-dismiss="alert"></button>';
+                document.body.appendChild(msg);
+                setTimeout(() => msg.remove(), 5000);
+            }
+        } catch (e) {
+            console.error('Error saving data to localStorage:', e);
+        }
+    }
 
     var trace_IV = {
         x: volts_array,
